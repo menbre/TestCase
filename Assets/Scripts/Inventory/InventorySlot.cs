@@ -3,7 +3,7 @@ using Game.Items;
 
 namespace Game.Inventory
 {
-    /// <summary>—лот инвентар¤: ссылка на ItemSO и текущее количество.</summary>
+    /// <summary>Слот инвентаря: ссылка на ItemSO и текущее количество.</summary>
     [Serializable]
     public class InventorySlot
     {
@@ -12,7 +12,7 @@ namespace Game.Inventory
 
         public bool IsEmpty => item == null || count <= 0;
 
-        /// <summary>ќчистить слот (item=null, count=0).</summary>
+        /// <summary>Очистить слот (item=null, count=0).</summary>
         public void Clear()
         {
             item = null;

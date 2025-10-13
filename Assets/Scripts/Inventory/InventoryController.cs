@@ -50,7 +50,6 @@ namespace Game.Inventory
         /// Заполнить инвентарь демо-предметами из базы.
         /// Для стекуемых берётся случайное количество в диапазоне [itemMinStack .. MaxStack] (включительно), с зажимом нижней границы.
         /// </summary>
-        [ContextMenu("DEBUG/Fill Demo Items")]
         public void FillInventory()
         {
             if (itemDatabase == null || itemDatabase.All.Count == 0)
@@ -59,7 +58,7 @@ namespace Game.Inventory
                 return;
             }
 
-            Grid.Clear(); // чтобы не наслаивать поверх
+            //Grid.Clear(); // чтобы не наслаивать поверх
 
             foreach (var item in itemDatabase.All)
             {

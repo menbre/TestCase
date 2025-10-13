@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Game.Inventory
 {
-    /// <summary>DTO для сохранения/загрузки инвентаря: размеры и список заполненных слотов.</summary>
+    /// <summary>Data Transfer Object для сохранения/загрузки инвентаря: размеры и список заполненных слотов.</summary>
     [Serializable]
     public class InventorySaveData
     {

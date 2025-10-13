@@ -1,6 +1,6 @@
 namespace Game.Items
 {
-    /// <summary>“ип предмета (дл¤ логики использовани¤/сортировки/фильтрации).</summary>
+    /// <summary>Тип предмета (для логики использования/сортировки/фильтрации).</summary>
     public enum ItemType
     {
         Weapon,
