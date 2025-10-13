@@ -7,6 +7,10 @@ using UnityEngine.UI;
 
 namespace Game.UI
 {
+    /// <summary>
+    /// Представление одного слота: тултип, выбор, двойной клик Use, ПКМ Drop 1, drag&drop с учетом Shift-половины.
+    /// Безопасная отмена, если отпустили «между ячейками» (внутри области инвентаря).
+    /// </summary>
     public class InventorySlotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private Image icon;
@@ -26,6 +30,7 @@ namespace Game.UI
         private const float DoubleClickDelay = 0.25f;
         private InventorySlot cachedSlot;
 
+        /// <summary>Инициализация слота ссылками на контроллер и утилиты UI.</summary>
         public void Init(int index, InventoryController controller, TooltipUI tooltip, DragItemUI dragUI, RectTransform inventoryArea)
         {
             Index = index;
@@ -38,6 +43,7 @@ namespace Game.UI
             SetSelected(false);
         }
 
+        /// <summary>Обновить визуал слота по данным (иконка, количество).</summary>
         public void UpdateView(InventorySlot slot)
         {
             cachedSlot = slot;
@@ -54,22 +60,26 @@ namespace Game.UI
             }
         }
 
+        /// <summary>Показать/скрыть выделение слота.</summary>
         public void SetSelected(bool on)
         {
             if (selectionHighlight != null) selectionHighlight.enabled = on;
         }
 
+        /// <summary>Показать тултип при наведении.</summary>
         public void OnPointerEnter(PointerEventData eventData)
         {
             if (!cachedSlot.IsEmpty)
                 tooltip.Show(BuildTitle(cachedSlot), cachedSlot.item.Description, cachedSlot.item.Icon);
         }
 
+        /// <summary>Спрятать тултип при уходе курсора.</summary>
         public void OnPointerExit(PointerEventData eventData)
         {
             tooltip.Hide();
         }
 
+        /// <summary>Выбор слота, двойной клик ЛКМ — Use, ПКМ — Drop 1.</summary>
         public void OnPointerClick(PointerEventData eventData)
         {
             Selected?.Invoke(Index);
@@ -93,6 +103,7 @@ namespace Game.UI
             }
         }
 
+        /// <summary>Начало перетаскивания: рассчитываем количество (Shift — половина) и показываем drag-иконку.</summary>
         public void OnBeginDrag(PointerEventData eventData)
         {
             if (cachedSlot.IsEmpty) return;
@@ -104,8 +115,15 @@ namespace Game.UI
             dragUI.Show(cachedSlot.item.Icon, dragAmount);
         }
 
+        /// <summary>Во время драга ничего не делаем — позиционированием занимается DragItemUI.</summary>
         public void OnDrag(PointerEventData eventData) { }
 
+        /// <summary>
+        /// Завершение перетаскивания:
+        /// - если над другим слотом — Move(from->to, dragAmount);
+        /// - если внутри области инвентаря, но не над слотом — отмена (cancel);
+        /// - если вне области инвентаря — Drop(dragAmount).
+        /// </summary>
         public void OnEndDrag(PointerEventData eventData)
         {
             if (dragUI != null) dragUI.Hide();
@@ -121,7 +139,7 @@ namespace Game.UI
 
             if (target == null)
             {
-                // ���� ������ � �������� ������� ��������� � �������� ����
+                // если курсор в пределах области инвентаря — отменяем дроп
                 bool overInventory = inventoryArea != null &&
                     RectTransformUtility.RectangleContainsScreenPoint(
                         inventoryArea,
@@ -131,11 +149,11 @@ namespace Game.UI
 
                 if (overInventory)
                 {
-                    // Cancel: ������ �� ������, ������� ������� �� �����
+                    // Cancel: ничего не делаем, предмет остаётся на месте
                     return;
                 }
 
-                // ������ ��� ������� ��������� � �������
+                // курсор вне области инвентаря — дропаем
                 if (!cachedSlot.IsEmpty) controller.Drop(Index, dragAmount);
             }
             else
@@ -144,6 +162,7 @@ namespace Game.UI
             }
         }
 
+        /// <summary>Собрать заголовок для тултипа (Имя, xКол-во, Тип).</summary>
         private string BuildTitle(InventorySlot slot)
         {
             string type = slot.item.Type.ToString();

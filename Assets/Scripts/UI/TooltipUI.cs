@@ -4,6 +4,10 @@ using UnityEngine.UI;
 
 namespace Game.UI
 {
+    /// <summary>
+    /// Простая панель тултипа: показывает заголовок, текст и иконку.
+    /// Позиционируется около курсора с настраиваемым отступом и ограничением в пределах Canvas.
+    /// </summary>
     public class TooltipUI : MonoBehaviour
     {
         [SerializeField] private Canvas canvas;
@@ -13,10 +17,11 @@ namespace Game.UI
         [SerializeField] private Image icon;
 
         [Header("Behaviour")]
-        [SerializeField] private Vector2 pointerOffset = new Vector2(16f, -16f); // ������ �� ������� (�������������)
-        [SerializeField] private bool clampToCanvas = true;                      // �������� � �������� �������
-        [SerializeField] private Vector2 canvasPadding = new Vector2(8f, 8f);    // ������� �� ���� �������
+        [SerializeField] private Vector2 pointerOffset = new Vector2(16f, -16f); // отступ от курсора (настраивается)
+        [SerializeField] private bool clampToCanvas = true;                      // зажимать в пределах канваса
+        [SerializeField] private Vector2 canvasPadding = new Vector2(8f, 8f);    // отступы от краёв канваса
 
+        /// <summary>Показать тултип с заданными данными и сразу спозиционировать.</summary>
         public void Show(string title, string description, Sprite sprite)
         {
             header.text = title;
@@ -28,17 +33,20 @@ namespace Game.UI
             Position();
         }
 
+        /// <summary>Спрятать тултип.</summary>
         public void Hide()
         {
             gameObject.SetActive(false);
         }
 
+        /// <summary>Обновление позиции после всех UI-изменений текущего кадра.</summary>
         private void LateUpdate()
         {
             if (!gameObject.activeSelf) return;
             Position();
         }
 
+        /// <summary>Рассчитать позицию тултипа относительно курсора и ограничить в пределах Canvas.</summary>
         private void Position()
         {
             var canvasRT = (RectTransform)canvas.transform;
@@ -46,7 +54,7 @@ namespace Game.UI
             RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 canvasRT,
                 Input.mousePosition,
-                canvas.worldCamera, // ��� Screen Space Overlay ����������� null
+                canvas.worldCamera, // для Screen Space Overlay допускается null
                 out var pos
             );
 
@@ -68,12 +76,5 @@ namespace Game.UI
 
             panel.anchoredPosition = desired;
         }
-
-#if UNITY_EDITOR
-        private void OnValidate()
-        {
-            if (canvas == null) canvas = GetComponentInParent<Canvas>();
-        }
-#endif
     }
 }

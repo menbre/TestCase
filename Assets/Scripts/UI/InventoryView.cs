@@ -5,6 +5,10 @@ using UnityEngine.UI;
 
 namespace Game.UI
 {
+    /// <summary>
+    /// Представление инвентаря: собирает сетку слотов, вешает кнопки действий и обновляет UI по событиям.
+    /// Логика останется корректной при смене размеров инвентаря (умная перестройка).
+    /// </summary>
     public class InventoryView : MonoBehaviour
     {
         [Header("Refs")]
@@ -29,6 +33,7 @@ namespace Game.UI
         private InventorySlotView[] slotViews;
         private int selectedIndex = -1;
 
+        /// <summary>Инициализация сетки и подписка на события/кнопки.</summary>
         private void Awake()
         {
             BuildGrid();
@@ -44,11 +49,7 @@ namespace Game.UI
             if (clearButton) clearButton.onClick.AddListener(controller.ClearInventory);
         }
 
-        private void Start()
-        {
-            controller.FillInventory();
-        }
-
+        /// <summary>Симметричная отписка от событий и кнопок.</summary>
         private void OnDestroy()
         {
             if (controller != null)
@@ -68,6 +69,7 @@ namespace Game.UI
             if (clearButton) clearButton.onClick.RemoveListener(controller.ClearInventory);
         }
 
+        /// <summary>Создать визуальные слоты, настроить раскладку и выполнить первичное обновление.</summary>
         private void BuildGrid()
         {
             if (controller == null || controller.Grid == null)
@@ -101,6 +103,7 @@ namespace Game.UI
             RefreshAll();
         }
 
+        /// <summary>Обработчик выбора слота (подсветка).</summary>
         private void HandleSelected(int index)
         {
             if (selectedIndex == index) return;
@@ -111,6 +114,7 @@ namespace Game.UI
             if (selectedIndex >= 0) slotViews[selectedIndex].SetSelected(true);
         }
 
+        /// <summary>Полный рефреш всех слотов и заголовка.</summary>
         private void RefreshAll()
         {
             for (int i = 0; i < slotViews.Length; i++)
@@ -121,24 +125,29 @@ namespace Game.UI
             titleLabel?.SetText($"Система инвентаря с drag & drop | {controller.Grid.Width}x{controller.Grid.Height}");
         }
 
+        /// <summary>Точечное обновление слота по индексу (UI реактивен к событиям модели).</summary>
         private void OnSlotChanged(int index, InventorySlot slot)
         {
             if (index >= 0 && index < slotViews.Length)
                 slotViews[index].UpdateView(slot);
         }
 
+        /// <summary>Вызвать использование предмета из выбранного слота.</summary>
         private void UseSelected()
         {
             if (selectedIndex >= 0) controller.Use(selectedIndex);
         }
 
+        /// <summary>Выбросить весь стак из выбранного слота.</summary>
         private void DropSelected()
         {
             if (selectedIndex >= 0) controller.Drop(selectedIndex, int.MaxValue);
         }
 
-        // Кнопки Save/Load можно повесить на эти методы, если надо
+        /// <summary>Сохранить состояние инвентаря.</summary>
         public void Save() => controller.Save();
+
+        /// <summary>Загрузить состояние инвентаря и умно перестроить UI при смене размеров.</summary>
         public void Load()
         {
             if (controller.Load())

@@ -2,6 +2,10 @@ using UnityEngine;
 
 namespace Game.Items
 {
+    /// <summary>
+    /// Дефиниция предмета (ScriptableObject): имя, иконка, описание, тип, стекуемость, MaxStack, стабильный Id для сейвов.
+    /// Не содержит изменяемого состояния (количества) — оно хранится в инвентаре.
+    /// </summary>
     [CreateAssetMenu(menuName = "Game/Item", fileName = "Item_")]
     public class ItemSO : ScriptableObject
     {
@@ -27,6 +31,9 @@ namespace Game.Items
         public int MaxStack => maxStack;
 
 #if UNITY_EDITOR
+        /// <summary>
+        /// В редакторе: выправляет MaxStack для не стекуемых и гарантирует заполнение стабильного Id (GUID).
+        /// </summary>
         private void OnValidate()
         {
             if (!stackable) maxStack = 1;

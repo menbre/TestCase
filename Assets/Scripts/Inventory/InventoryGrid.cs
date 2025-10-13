@@ -6,21 +6,34 @@ namespace Game.Inventory
 {
     public enum MoveStatus { None, Moved, Stacked, Swapped, Blocked, Partial }
 
+    /// <summary>Результат операции перемещения: статус и количество, которое реально перенеслось.</summary>
     public struct MoveResult
     {
         public MoveStatus status;
         public int movedAmount;
     }
 
+    /// <summary>
+    /// Модель инвентаря (чистый C#), хранит массив слотов и подаёт события SlotChanged при любых изменениях.
+    /// Не зависит от Unity API, удобна для тестов и переиспользования.
+    /// </summary>
     public class InventoryGrid
     {
+        /// <summary>Ширина (кол-во колонок).</summary>
         public int Width { get; }
+
+        /// <summary>Высота (кол-во строк).</summary>
         public int Height { get; }
+
+        /// <summary>Ёмкость = Width * Height.</summary>
         public int Capacity => Width * Height;
 
         private readonly InventorySlot[] slots;
+
+        /// <summary>Событие об изменении конкретного слота (передаётся индекс).</summary>
         public event Action<int> SlotChanged;
 
+        /// <summary>Создать сетку указанного размера (все слоты пустые).</summary>
         public InventoryGrid(int width, int height)
         {
             if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException();
@@ -29,14 +42,22 @@ namespace Game.Inventory
             for (int i = 0; i < slots.Length; i++) slots[i] = new InventorySlot();
         }
 
+        /// <summary>Получить слот по индексу (с проверкой границ).</summary>
         public InventorySlot GetSlot(int index)
         {
             if (!IsIndexValid(index)) throw new IndexOutOfRangeException();
             return slots[index];
         }
 
+        /// <summary>Проверка валидности индекса.</summary>
         public bool IsIndexValid(int index) => index >= 0 && index < slots.Length;
 
+        /// <summary>
+        /// Пытается добавить указанное количество предмета.
+        /// - Сначала достаковывает в существующие стеки того же предмета (до MaxStack).
+        /// - Затем заполняет пустые ячейки (для не стекуемых — по 1).
+        /// Возвращает остаток (если не всё поместилось).
+        /// </summary>
         public int TryAdd(ItemSO item, int amount)
         {
             if (item == null || amount <= 0) return amount;
@@ -86,6 +107,10 @@ namespace Game.Inventory
             return remaining;
         }
 
+        /// <summary>
+        /// Добавить количество в конкретный слот (если пуст — инициализировать).
+        /// Вернёт остаток, если не всё поместилось.
+        /// </summary>
         public int AddToSlot(int index, ItemSO item, int amount)
         {
             if (!IsIndexValid(index) || item == null || amount <= 0) return amount;
@@ -126,6 +151,13 @@ namespace Game.Inventory
             return remaining;
         }
 
+        /// <summary>
+        /// Перенести предметы между слотами.
+        /// - Пустая цель: перемещение (с учётом MaxStack). Если перенесено меньше запрошенного — Partial.
+        /// - Тот же предмет и стекуется: стэкинг (если не всё влезло — Partial).
+        /// - Разные предметы и переносится весь стак: свап (Swapped).
+        /// Иначе: Blocked.
+        /// </summary>
         public MoveResult Move(int fromIndex, int toIndex, int amount = int.MaxValue)
         {
             if (!IsIndexValid(fromIndex) || !IsIndexValid(toIndex) || fromIndex == toIndex)
@@ -149,7 +181,9 @@ namespace Game.Inventory
                     if (from.count == 0) from.Clear();
                     SlotChanged?.Invoke(fromIndex);
                     SlotChanged?.Invoke(toIndex);
-                    return new MoveResult { status = MoveStatus.Moved, movedAmount = toMove };
+
+                    var status = (toMove < moveAmount) ? MoveStatus.Partial : MoveStatus.Moved;
+                    return new MoveResult { status = status, movedAmount = toMove };
                 }
                 else
                 {
@@ -168,13 +202,16 @@ namespace Game.Inventory
             {
                 int space = from.item.MaxStack - to.count;
                 if (space <= 0) return new MoveResult { status = MoveStatus.Blocked, movedAmount = 0 };
+
                 int toMove = Math.Min(space, moveAmount);
                 to.count += toMove;
                 from.count -= toMove;
                 if (from.count == 0) from.Clear();
                 SlotChanged?.Invoke(fromIndex);
                 SlotChanged?.Invoke(toIndex);
-                return new MoveResult { status = MoveStatus.Stacked, movedAmount = toMove };
+
+                var status = (toMove < moveAmount) ? MoveStatus.Partial : MoveStatus.Stacked;
+                return new MoveResult { status = status, movedAmount = toMove };
             }
 
             // Разные предметы: свап (только полный стак)
@@ -194,6 +231,7 @@ namespace Game.Inventory
             return new MoveResult { status = MoveStatus.Blocked, movedAmount = 0 };
         }
 
+        /// <summary>Снять с указанного слота amount штук. Возвращает, сколько реально снято.</summary>
         public int RemoveAt(int index, int amount)
         {
             if (!IsIndexValid(index) || amount <= 0) return 0;
@@ -206,6 +244,7 @@ namespace Game.Inventory
             return removed;
         }
 
+        /// <summary>Полная очистка инвентаря с эвентами на изменённые слоты.</summary>
         public void Clear()
         {
             for (int i = 0; i < slots.Length; i++)
@@ -218,6 +257,7 @@ namespace Game.Inventory
             }
         }
 
+        /// <summary>Прямо установить содержимое слота (для загрузки/отладки).</summary>
         public void SetSlot(int index, ItemSO item, int count)
         {
             if (!IsIndexValid(index)) return;
@@ -228,6 +268,10 @@ namespace Game.Inventory
             SlotChanged?.Invoke(index);
         }
 
+        /// <summary>
+        /// Сортировка непустых слотов по компаратору. Безопасная запись (снапшот значений).
+        /// В начало массива записываются отсортированные значения, хвост очищается.
+        /// </summary>
         public void Sort(Comparison<InventorySlot> comparison)
         {
             // собрать непустые значения
@@ -261,6 +305,7 @@ namespace Game.Inventory
             }
         }
 
+        /// <summary>Компаратор: по имени (без регистров), затем по типу.</summary>
         public static Comparison<InventorySlot> CompareByNameThenType()
         {
             return (a, b) =>
@@ -274,6 +319,7 @@ namespace Game.Inventory
             };
         }
 
+        /// <summary>Компаратор: по типу, затем по имени (без регистров).</summary>
         public static Comparison<InventorySlot> CompareByTypeThenName()
         {
             return (a, b) =>
